@@ -1288,63 +1288,56 @@ window.exportToExcel = () => {
 
   const wb = XLSX.utils.book_new();
 
-  // Estilos reutilizáveis (paleta Vinho #881337 / #4C0519 + Dourado #D97706)
   const borderThin = {
-    top: { style: 'thin', color: { rgb: 'E5D5DA' } },
-    bottom: { style: 'thin', color: { rgb: 'E5D5DA' } },
-    left: { style: 'thin', color: { rgb: 'E5D5DA' } },
-    right: { style: 'thin', color: { rgb: 'E5D5DA' } }
+    top: { style: 'thin', color: { rgb: 'D6C2C8' } },
+    bottom: { style: 'thin', color: { rgb: 'D6C2C8' } },
+    left: { style: 'thin', color: { rgb: 'D6C2C8' } },
+    right: { style: 'thin', color: { rgb: 'D6C2C8' } }
   };
 
-  const styleTitle = {
-    font: { name: 'Calibri', sz: 15, bold: true, color: { rgb: 'FFFFFF' } },
-    fill: { fgColor: { rgb: '4C0519' } },
-    alignment: { horizontal: 'left', vertical: 'center' }
+  // Paleta de cores por categoria (fundo + texto)
+  const categoriaCores = {
+    'Salários & Folha': { bg: 'FEF3C7', text: '92400E' },
+    'Despesas Operacionais & Administrativas': { bg: 'FCE7F3', text: '9D174D' },
+    'Fretes & Logística': { bg: 'FFEDD5', text: '9A3412' },
+    'Contas a Pagar & Fixas': { bg: 'EDE9FE', text: '5B21B6' }
   };
 
-  const styleSubtitle = {
-    font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: 'FDE68A' } },
-    fill: { fgColor: { rgb: '881337' } },
-    alignment: { horizontal: 'left', vertical: 'center' }
+  // Paleta por forma de pagamento
+  const formaCores = {
+    'PIX / Transferência': { bg: 'E0F2FE', text: '075985' },
+    'Boleto Bancário': { bg: 'F1F5F9', text: '334155' },
+    'Cartão de Crédito': { bg: 'FAE8FF', text: '86198F' },
+    'Cartão de Débito': { bg: 'CCFBF1', text: '115E59' },
+    'Dinheiro': { bg: 'ECFCCB', text: '3F6212' },
+    'Débito Automático': { bg: 'E0E7FF', text: '3730A3' }
   };
 
-  const styleHeader = {
-    font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFBEB' } },
-    fill: { fgColor: { rgb: '881337' } },
-    alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
-    border: borderThin
+  // Paleta por situação
+  const statusCores = {
+    'PAGO': { bg: 'DCFCE7', text: '166534' },
+    'VENCIDO': { bg: 'FEE2E2', text: '991B1B' },
+    'BREVE': { bg: 'FEF08A', text: '854D0E' },
+    'NO_PRAZO': { bg: 'FFE4E6', text: '9F1239' }
   };
 
-  const makeRowStyle = (isEven, align = 'left', numFmt = null, statusColor = null) => ({
-    font: {
-      name: 'Calibri',
-      sz: 10,
-      bold: Boolean(statusColor),
-      color: { rgb: statusColor ? statusColor.text : '1C1917' }
-    },
-    fill: {
-      fgColor: { rgb: statusColor ? statusColor.bg : (isEven ? 'FDF8F6' : 'FFFFFF') }
-    },
-    alignment: { horizontal: align, vertical: 'center', wrapText: true },
-    border: borderThin,
-    ...(numFmt ? { numFmt } : {})
-  });
-
-  // 1. ABA PRINCIPAL: DESPESAS
+  // =========================================================================
+  // ABA 1: DESPESAS (COLORIDA)
+  // =========================================================================
   const headers = [
     'Categoria', 'Favorecido / Tipo', 'Detalhes (NF / Itens / Gasto)',
     'Emissão', 'Vencimento', 'Valor (R$)', 'Forma Pgto', 'Status', 'Observações'
   ];
 
   const wsData = [
-    ["D'FITAS FINANCEIRO — RELATÓRIO DE DESPESAS"],
+    ["D'FITAS FINANCEIRO — RELATÓRIO COLORIDO DE DESPESAS"],
     [`Período: ${mesFiltro === 'ALL' ? 'Todos os Meses' : mesFiltro}  |  Gerado em: ${new Date().toLocaleDateString('pt-BR')}`],
     [],
     headers
   ];
 
-  const startRow = 5; // linha 1-based onde começam os lançamentos
-  dados.forEach((i, idx) => {
+  const startRow = 5;
+  dados.forEach((i) => {
     const sit = getVencimentoStatus(i);
     wsData.push([
       i.categoria || '',
@@ -1360,9 +1353,8 @@ window.exportToExcel = () => {
   });
 
   const endRow = startRow + dados.length - 1;
-  const totalRowIdx = endRow + 1;
+  const totalRow = endRow + 1;
 
-  // Linha de total com fórmula Excel real
   wsData.push([
     'TOTAL GERAL', '', '', '', '',
     { f: `SUM(F${startRow}:F${endRow})` },
@@ -1371,66 +1363,94 @@ window.exportToExcel = () => {
 
   const ws = XLSX.utils.aoa_to_sheet(wsData);
 
-  // Merge do título e subtítulo
   ws['!merges'] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } },
-    { s: { r: totalRowIdx - 1, c: 0 }, e: { r: totalRowIdx - 1, c: 4 } }
+    { s: { r: totalRow - 1, c: 0 }, e: { r: totalRow - 1, c: 4 } }
   ];
-
-  // Alturas e congelamento do cabeçalho
-  ws['!rows'] = [{ hpt: 28 }, { hpt: 20 }, { hpt: 10 }, { hpt: 26 }];
+  ws['!rows'] = [{ hpt: 30 }, { hpt: 20 }, { hpt: 10 }, { hpt: 28 }];
   ws['!freeze'] = { xSplit: 0, ySplit: 4 };
   ws['!autofilter'] = { ref: `A4:I${endRow}` };
-
-  // Larguras das colunas
   ws['!cols'] = [
-    { wch: 30 }, { wch: 26 }, { wch: 30 }, { wch: 13 },
-    { wch: 13 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 32 }
+    { wch: 32 }, { wch: 26 }, { wch: 30 }, { wch: 13 },
+    { wch: 13 }, { wch: 16 }, { wch: 21 }, { wch: 17 }, { wch: 32 }
   ];
 
-  // Aplicar estilos
+  // Faixa de cabeçalho com degradê visual via cores complementares
+  const headerColors = [
+    '881337', '9F1239', 'BE123C', 'B45309',
+    'B45309', '065F46', '1D4ED8', '4C0519', '6B21A8'
+  ];
+
   for (let c = 0; c <= 8; c++) {
-    const addrTitle = XLSX.utils.encode_cell({ r: 0, c });
-    const addrSub = XLSX.utils.encode_cell({ r: 1, c });
-    const addrHdr = XLSX.utils.encode_cell({ r: 3, c });
-    if (ws[addrTitle]) ws[addrTitle].s = styleTitle;
-    if (ws[addrSub]) ws[addrSub].s = styleSubtitle;
-    if (ws[addrHdr]) ws[addrHdr].s = styleHeader;
+    const titleCell = ws[XLSX.utils.encode_cell({ r: 0, c })];
+    const subCell = ws[XLSX.utils.encode_cell({ r: 1, c })];
+    const hdrCell = ws[XLSX.utils.encode_cell({ r: 3, c })];
+
+    if (titleCell) {
+      titleCell.s = {
+        font: { name: 'Calibri', sz: 15, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: '4C0519' } },
+        alignment: { horizontal: 'left', vertical: 'center' }
+      };
+    }
+    if (subCell) {
+      subCell.s = {
+        font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: 'FEF08A' } },
+        fill: { fgColor: { rgb: '881337' } },
+        alignment: { horizontal: 'left', vertical: 'center' }
+      };
+    }
+    if (hdrCell) {
+      hdrCell.s = {
+        font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+        fill: { fgColor: { rgb: headerColors[c] } },
+        alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+        border: borderThin
+      };
+    }
   }
 
   dados.forEach((i, idx) => {
     const r = 4 + idx;
     const isEven = idx % 2 === 1;
     const sit = getVencimentoStatus(i);
-    const statusPalette =
-      sit === 'PAGO' ? { bg: 'DCFCE7', text: '166534' } :
-      sit === 'VENCIDO' ? { bg: 'FEE2E2', text: '991B1B' } :
-      sit === 'BREVE' ? { bg: 'FEF3C7', text: '92400E' } : null;
+    const catCor = categoriaCores[i.categoria] || { bg: 'F3F4F6', text: '1F2937' };
+    const fmtCor = formaCores[i.forma] || { bg: 'F8FAFC', text: '334155' };
+    const stCor = statusCores[sit] || statusCores.NO_PRAZO;
 
-    const colsAlign = ['left', 'left', 'left', 'center', 'center', 'right', 'center', 'center', 'left'];
+    const aligns = ['left', 'left', 'left', 'center', 'center', 'right', 'center', 'center', 'left'];
+
     for (let c = 0; c <= 8; c++) {
       const addr = XLSX.utils.encode_cell({ r, c });
-      if (!ws[addr]) continue;
-      const isValor = c === 5;
-      const isStatus = c === 7;
-      ws[addr].s = makeRowStyle(
-        isEven,
-        colsAlign[c],
-        isValor ? '"R$" #,##0.00' : null,
-        isStatus ? statusPalette : null
-      );
-      if (isValor) ws[addr].t = 'n';
+      const cell = ws[addr];
+      if (!cell) continue;
+
+      let bg = isEven ? 'FDF4F5' : 'FFFFFF';
+      let color = '1C1917';
+      let bold = false;
+
+      if (c === 0) { bg = catCor.bg; color = catCor.text; bold = true; }
+      else if (c === 5) { bold = true; color = '4C0519'; cell.t = 'n'; cell.z = '"R$" #,##0.00'; }
+      else if (c === 6) { bg = fmtCor.bg; color = fmtCor.text; bold = true; }
+      else if (c === 7) { bg = stCor.bg; color = stCor.text; bold = true; }
+
+      cell.s = {
+        font: { name: 'Calibri', sz: 10, bold, color: { rgb: color } },
+        fill: { fgColor: { rgb: bg } },
+        alignment: { horizontal: aligns[c], vertical: 'center', wrapText: true },
+        border: borderThin,
+        ...(c === 5 ? { numFmt: '"R$" #,##0.00' } : {})
+      };
     }
   });
 
-  // Estilo da linha de total
   for (let c = 0; c <= 8; c++) {
-    const addr = XLSX.utils.encode_cell({ r: totalRowIdx - 1, c });
-    if (!ws[addr]) continue;
-    ws[addr].s = {
+    const cell = ws[XLSX.utils.encode_cell({ r: totalRow - 1, c })];
+    if (!cell) continue;
+    cell.s = {
       font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: '4C0519' } },
-      fill: { fgColor: { rgb: 'FDE68A' } },
+      fill: { fgColor: { rgb: 'FDE047' } },
       alignment: { horizontal: c === 5 ? 'right' : (c === 0 ? 'left' : 'center'), vertical: 'center' },
       border: borderThin,
       ...(c === 5 ? { numFmt: '"R$" #,##0.00' } : {})
@@ -1438,8 +1458,106 @@ window.exportToExcel = () => {
   }
 
   XLSX.utils.book_append_sheet(wb, ws, 'Despesas_DFitas');
+
+  // =========================================================================
+  // ABA 2: RESUMO COLORIDO (KPIs + TOTAIS POR CATEGORIA)
+  // =========================================================================
+  const somaStatus = (alvo) => dados.reduce((acc, item) => {
+    const sit = getVencimentoStatus(item);
+    return sit === alvo ? acc + Number(item.valor || 0) : acc;
+  }, 0);
+
+  const somaCategoria = (cat) => dados.reduce((acc, item) =>
+    item.categoria === cat ? acc + Number(item.valor || 0) : acc, 0
+  );
+
+  const resumoRows = [
+    ['RESUMO EXECUTIVO COLORIDO'],
+    ['Indicador', 'Valor (R$)'],
+    ['Total Pago', somaStatus('PAGO')],
+    ['A Vencer (No Prazo)', somaStatus('NO_PRAZO')],
+    ['Vence Hoje / Próx. 3 Dias', somaStatus('BREVE')],
+    ['Vencidos / Em Atraso', somaStatus('VENCIDO')],
+    [],
+    ['Categoria', 'Total no Período (R$)'],
+    ['Salários & Folha', somaCategoria('Salários & Folha')],
+    ['Despesas Operacionais & Administrativas', somaCategoria('Despesas Operacionais & Administrativas')],
+    ['Fretes & Logística', somaCategoria('Fretes & Logística')],
+    ['Contas a Pagar & Fixas', somaCategoria('Contas a Pagar & Fixas')]
+  ];
+
+  const wsResumo = XLSX.utils.aoa_to_sheet(resumoRows);
+  wsResumo['!cols'] = [{ wch: 42 }, { wch: 20 }];
+  wsResumo['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+
+  const kpiStyles = [
+    { bg: 'DCFCE7', text: '166534' },
+    { bg: 'FFE4E6', text: '9F1239' },
+    { bg: 'FEF08A', text: '854D0E' },
+    { bg: 'FEE2E2', text: '991B1B' }
+  ];
+
+  wsResumo['A1'].s = {
+    font: { name: 'Calibri', sz: 13, bold: true, color: { rgb: 'FFFFFF' } },
+    fill: { fgColor: { rgb: '4C0519' } },
+    alignment: { horizontal: 'left', vertical: 'center' }
+  };
+
+  [1, 7].forEach((r) => {
+    ['A', 'B'].forEach((col) => {
+      const cell = wsResumo[`${col}${r + 1}`];
+      if (cell) {
+        cell.s = {
+          font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+          fill: { fgColor: { rgb: '881337' } },
+          border: borderThin
+        };
+      }
+    });
+  });
+
+  kpiStyles.forEach((st, idx) => {
+    const r = idx + 3;
+    ['A', 'B'].forEach((col, iCol) => {
+      const cell = wsResumo[`${col}${r}`];
+      if (!cell) return;
+      cell.s = {
+        font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: st.text } },
+        fill: { fgColor: { rgb: st.bg } },
+        alignment: { horizontal: iCol === 1 ? 'right' : 'left', vertical: 'center' },
+        border: borderThin,
+        ...(iCol === 1 ? { numFmt: '"R$" #,##0.00' } : {})
+      };
+    });
+  });
+
+  const catsOrder = [
+    'Salários & Folha',
+    'Despesas Operacionais & Administrativas',
+    'Fretes & Logística',
+    'Contas a Pagar & Fixas'
+  ];
+
+  catsOrder.forEach((cat, idx) => {
+    const r = idx + 9;
+    const st = categoriaCores[cat];
+    ['A', 'B'].forEach((col, iCol) => {
+      const cell = wsResumo[`${col}${r}`];
+      if (!cell) return;
+      cell.s = {
+        font: { name: 'Calibri', sz: 10, bold: iCol === 1, color: { rgb: st.text } },
+        fill: { fgColor: { rgb: st.bg } },
+        alignment: { horizontal: iCol === 1 ? 'right' : 'left', vertical: 'center' },
+        border: borderThin,
+        ...(iCol === 1 ? { numFmt: '"R$" #,##0.00' } : {})
+      };
+    });
+  });
+
+  XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo_Colorido');
+
   XLSX.writeFile(wb, `DFitas_Relatorio_${mesFiltro}_${new Date().toISOString().slice(0, 10)}.xlsx`);
-  showToast('Planilha Excel estilizada exportada!', 'success');
+  showToast('Planilha colorida exportada!', 'success');
 };
     window.maskCurrencyInput = (input) => {
       let v = input.value.replace(/\D/g, "");
